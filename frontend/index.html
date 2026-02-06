@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>5G-Aware Autonomous Vehicle Simulation</title>
+</head>
+<body>
+
+    <h2>5G-Aware Autonomous Vehicle Dashboard</h2>
+
+    <button onclick="startMission()">Start / Restart Mission</button>
+
+    <hr>
+
+    <h3>Live Status</h3>
+
+    <p><b>Position:</b> <span id="pos">-</span></p>
+    <p><b>Battery:</b> <span id="battery">-</span> %</p>
+    <p><b>Network:</b> <span id="network">-</span></p>
+    <p><b>Latency:</b> <span id="latency">-</span> ms</p>
+    <p><b>Status:</b> <span id="status">-</span></p>
+
+    <hr>
+
+    <h3>Live Log</h3>
+    <pre id="log">Waiting for data...</pre>
+
+    <script>
+        function fetchState() {
+            fetch("/state")
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById("pos").innerText = data.position;
+                    document.getElementById("battery").innerText = data.battery;
+                    document.getElementById("network").innerText = data.network;
+                    document.getElementById("latency").innerText = data.latency;
+                    document.getElementById("status").innerText = data.status;
+                    document.getElementById("log").innerText = data.log.join("\n");
+                })
+                .catch(err => {
+                    console.error(err);
+                });
+        }
+
+        function startMission() {
+            fetch("/start", { method: "POST" });
+        }
+
+        // auto update every second
+        setInterval(fetchState, 1000);
+
+        // initial fetch
+        fetchState();
+    </script>
+
+</body>
+</html>
