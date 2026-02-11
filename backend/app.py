@@ -1,31 +1,49 @@
 # app.py
 import os
-from flask import Flask, jsonify, send_from_directory
-from simulator import vehicle_state, start_simulation
+from flask import Flask, jsonify, request, send_from_directory
+from simulator import vehicle_state, start_simulation, reset_simulation, stop_all_vehicles, OBSTACLES, NETWORK_HOLES
 
 app = Flask(__name__)
 
-# Fix 1: Use absolute paths for the frontend directory to avoid "File not found" errors
+# Define the absolute path to the frontend directory
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(BASE_DIR, "../frontend")
 
-# Fix 2: Add CORS headers to allow the frontend to connect from anywhere
-@app.after_request
-def add_cors(response):
-    response.headers["Access-Control-Allow-Origin"] = "*"
-    response.headers["Access-Control-Allow-Headers"] = "Content-Type"
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    return response
-
 @app.route("/start", methods=["GET", "POST"])
 def start():
-    vehicle_state["status"] = "MOVING"
-    vehicle_state["log"].append("Mission started")
-    return jsonify({"message": "Mission started"})
+    reset_simulation()
+    return jsonify({"message": "Mission Restarted"})
+
+@app.route("/stop", methods=["POST"])
+def stop():
+    stop_all_vehicles()
+    return jsonify({"message": "Mission Stopped"})
 
 @app.route("/state")
 def get_state():
-    return jsonify(vehicle_state)
+    return jsonify({
+        "vehicle_state": vehicle_state,
+        "obstacles": OBSTACLES,
+        "network_holes": NETWORK_HOLES
+    })
+
+@app.route("/set_destination", methods=["POST"])
+def set_destination():
+    data = request.json
+    v_id = int(data.get("id"))
+    target = [int(data.get("x")), int(data.get("y"))]
+    
+    if tuple(target) in OBSTACLES or tuple(target) in NETWORK_HOLES:
+        return jsonify({"error": "Destination is invalid"}), 400
+    
+    for v in vehicle_state["vehicles"]:
+        if v["id"] == v_id:
+            v["destination"] = target
+            v["status"] = "MOVING"
+            v["path"] = [] # Reset path to trigger recalculation
+            v["log"].append(f"Instruction: Moving to {target}")
+            return jsonify({"message": "Destination Set"})
+    return jsonify({"error": "Vehicle not found"}), 404
 
 @app.route("/")
 def index():
@@ -37,7 +55,5 @@ def static_files(filename):
 
 
 if __name__ == "__main__":
-    # Fix 3: Only start simulation in the reloader process to prevent double execution
-    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
-        start_simulation()
+    start_simulation()
     app.run(debug=True)

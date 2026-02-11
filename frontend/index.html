@@ -2,56 +2,89 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>5G-Aware Autonomous Vehicle Simulation</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autonomous Vehicle Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
 </head>
 <body>
+    <div class="container">
+        <header>
+            <h1>5G-AWARE AUTONOMOUS <span class="highlight">VEHICLE</span> DASHBOARD</h1>
+            <div class="controls">
+                <button id="start-btn" onclick="startMission()">START MISSION</button>
+                <button id="stop-btn" onclick="stopMission()" style="border-color: #ff4444; color: #ff4444;">STOP</button>
+            </div>
+        </header>
 
-    <h2>5G-Aware Autonomous Vehicle Dashboard</h2>
+        <div class="dashboard">
+            <!-- Left Panel: System Stats -->
+            <div class="stats-column">
+                <div class="card stat-card">
+                    <h3>SYSTEM STATUS</h3>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <h4>OBSTACLES</h4>
+                            <div id="obs-count" class="info-text">0</div>
+                        </div>
+                        <div class="tele-item">
+                            <h4>NETWORK</h4>
+                            <div id="network-indicator" class="signal-box GOOD">GOOD</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card stat-card">
+                    <h3>VEHICLE TELEMETRY</h3>
+                    <div class="telemetry-grid">
+                        <div class="tele-item">
+                            <h4>BATTERY</h4>
+                            <div class="progress-bar"><div id="battery-fill" style="width: 100%;"></div></div>
+                            <div id="battery-text" class="mini-text">100%</div>
+                        </div>
+                        <div class="tele-item">
+                            <h4>LATENCY</h4>
+                            <div id="latency-text" class="info-text">20 ms</div>
+                        </div>
+                        <div class="tele-item">
+                            <h4>POSITION</h4>
+                            <div id="vehicle-pos" class="info-text">[0,0]</div>
+                        </div>
+                        <div class="tele-item">
+                            <h4>CONTROL</h4>
+                            <div id="control-mode" class="info-text">CLOUD</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card log-card">
+                    <h3>LIVE LOGS</h3>
+                    <ul id="log-list"></ul>
+                </div>
+            </div>
 
-    <button onclick="startMission()">Start / Restart Mission</button>
+            <!-- Center: Map -->
+            <div class="card map-card">
+                <div id="alert-box" class="alert-hidden">PAUSE – Network Dead Zone</div>
+                <canvas id="sim-canvas" width="800" height="800"></canvas>
+            </div>
 
-    <hr>
-
-    <h3>Live Status</h3>
-
-    <p><b>Position:</b> <span id="pos">-</span></p>
-    <p><b>Battery:</b> <span id="battery">-</span> %</p>
-    <p><b>Network:</b> <span id="network">-</span></p>
-    <p><b>Latency:</b> <span id="latency">-</span> ms</p>
-    <p><b>Status:</b> <span id="status">-</span></p>
-
-    <hr>
-
-    <h3>Live Log</h3>
-    <pre id="log">Waiting for data...</pre>
-
-    <script>
-        function fetchState() {
-            fetch("/state")
-                .then(response => response.json())
-                .then(data => {
-                    document.getElementById("pos").innerText = data.position;
-                    document.getElementById("battery").innerText = data.battery;
-                    document.getElementById("network").innerText = data.network;
-                    document.getElementById("latency").innerText = data.latency;
-                    document.getElementById("status").innerText = data.status;
-                    document.getElementById("log").innerText = data.log.join("\n");
-                })
-                .catch(err => {
-                    console.error(err);
-                });
-        }
-
-        function startMission() {
-            fetch("/start", { method: "POST" });
-        }
-
-        // auto update every second
-        setInterval(fetchState, 1000);
-
-        // initial fetch
-        fetchState();
-    </script>
-
+            <!-- Right Panel: Decision State -->
+            <div class="stats-column">
+                <div class="card stat-card">
+                    <h3>DECISION STATE</h3>
+                    <div id="decision-text" class="decision-box NORMAL">NORMAL</div>
+                </div>
+                <div class="card stat-card">
+                    <h3>TIMELINE</h3>
+                    <div class="timeline-container">
+                        <div id="timeline-bar" class="timeline-bar"></div>
+                    </div>
+                    <div class="timeline-labels">
+                        <span>Normal</span><span>Slow</span><span>Pause</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
 </body>
 </html>
